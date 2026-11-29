@@ -122,6 +122,28 @@ def _keys(r: recs.Recommendations) -> list[tuple[str, dict]]:
     return [(i.plugin, i.args) for i in r.items]
 
 
+def test_unpartitioned_disk_followups(session: Session, ev: Evidence) -> None:
+    _run(session, ev, "mmls", RunStatus.FAILED, tool="sleuthkit", returncode=1)
+    assert ev.rel_path.endswith(".raw")
+    assert _keys(recs.recommend(session, ev.id)) == [("fsstat", {})]
+    run = _run(session, ev, "fsstat", tool="sleuthkit", row_count=1)
+    session.add(ResultRow(run_id=run.id, row_idx=0, data={"Text": "File System Type: FAT16"}))
+    session.flush()
+    assert _keys(recs.recommend(session, ev.id)) == [("fls", {})]
+
+
+def test_directory_followup_uses_source_sector_and_inode(session: Session, ev: Evidence) -> None:
+    run = _run(session, ev, "fls", tool="sleuthkit", args={"offset": 2048}, row_count=2)
+    for idx, line in enumerate(["r/r 42:\tledger.xls", "d/d * 88(realloc):\told"]):
+        session.add(ResultRow(run_id=run.id, row_idx=idx, data={"Text": line}))
+    session.flush()
+    rec = recs.recommend(session, ev.id)
+    assert _keys(rec) == [("istat", {"offset": 2048, "inode": 42})]
+    assert rec.items[0].sources[0]["row_idx"] == 0
+    _run(session, ev, "istat", RunStatus.QUEUED, tool="sleuthkit", args=rec.items[0].args)
+    assert not recs.recommend(session, ev.id).items
+
+
 def test_baseline_first_in_order(session: Session, ev: Evidence, small_guide: None) -> None:
     r = recs.recommend(session, ev.id)
     assert _keys(r) == [(PSLIST, {}), (NETSCAN, {})]

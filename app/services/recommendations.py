@@ -13,7 +13,9 @@ A step is identified by tool + plugin + normalised args (``step_key``).
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy import select
@@ -42,6 +44,8 @@ _OS_PREFIXES = ("windows", "linux", "mac")
 
 
 def step_key(tool: str, plugin: str, args: dict[str, Any]) -> str:
+    if tool == "sleuthkit" and args.get("offset") == 0:
+        args = {k: v for k, v in args.items() if k != "offset"}
     return f"{tool}|{plugin}|{args_key(args)}"
 
 
@@ -140,8 +144,70 @@ class _Conditions:
         return False
 
 
-def recommend(session: Session, evidence_id: int, tool: str = "volatility3") -> Recommendations:
+def _disk_steps(session: Session, run: Run):
+    if run.plugin not in {"mmls", "fsstat", "fls"}:
+        return
+    rows = session.execute(
+        select(ResultRow.row_idx, ResultRow.data)
+        .where(ResultRow.run_id == run.id)
+        .order_by(ResultRow.row_idx)
+        .limit(512)
+    )
+    for idx, data in rows:
+        line = str(data.get("Text", ""))
+        if run.plugin == "mmls":
+            partition = re.match(r"^\s*\d+:\s+\d+(?::\d+)?\s+(\d{1,19})\s+\d+\s+\d+\s+(.+)", line)
+            if partition and int(partition[1]) < 2**63:
+                args = {"offset": int(partition[1])}
+                reason = f"{partition[2]} starts at sector {args['offset']}."
+                for plugin in ("fsstat", "fls"):
+                    yield idx, GuideStep(plugin, reason, args)
+        elif run.plugin == "fsstat":
+            if line.startswith("File System Type:"):
+                reason = f"{line}. List the root directory at this filesystem's start sector."
+                yield idx, GuideStep("fls", reason, dict(run.args or {}))
+                return
+        else:
+            entry = re.match(r"^([dr])/\1\s+(\d{1,19}):\s+(.+)$", line)
+            if entry and int(entry[2]) < 2**63 and entry[3] not in {".", ".."}:
+                directory = entry[1] == "d"
+                args = {**(run.args or {}), "inode": int(entry[2])}
+                reason = f"{'Browse' if directory else 'Inspect metadata for'} {entry[3]}."
+                yield idx, GuideStep("fls" if directory else "istat", reason, args, priority=1)
+
+
+def recommend(session: Session, evidence_id: int, tool: str | None = None) -> Recommendations:
     ev = get_evidence(session, evidence_id)
+    if tool is None:
+        observed = session.scalar(
+            select(Run.tool)
+            .where(
+                Run.evidence_id == evidence_id,
+                Run.deleted_at.is_(None),
+                Run.status == RunStatus.SUCCEEDED,
+                Run.row_count > 0,
+            )
+            .order_by(Run.id.desc())
+            .limit(1)
+        )
+        disk_hint = Path(ev.rel_path).suffix.lower() in {".001", ".dd", ".img"}
+        if not observed and not disk_hint:
+            disk_hint = (
+                session.scalar(
+                    select(Run.id)
+                    .where(
+                        Run.evidence_id == evidence_id,
+                        Run.deleted_at.is_(None),
+                        Run.tool == "sleuthkit",
+                        Run.plugin == "mmls",
+                        Run.status == RunStatus.FAILED,
+                        Run.returncode == 1,
+                    )
+                    .limit(1)
+                )
+                is not None
+            )
+        tool = observed or ("sleuthkit" if disk_hint else "volatility3")
     runner = registry.get_runner(tool)
     guide, problems = check_guide(runner)
     specs = {p.name: p for p in runner.plugins()}
@@ -192,6 +258,34 @@ def recommend(session: Session, evidence_id: int, tool: str = "volatility3") -> 
         return rec
 
     baseline = [s for s in guide.baseline if not _other_os(s.plugin, image_os)]
+    if tool == "sleuthkit":
+        identified = any(r.status == RunStatus.SUCCEEDED and r.row_count for r in runs)
+        if not identified:
+            baseline = [GuideStep("mmls", "Check this disk image for a partition table.")]
+            partition_check = next(
+                (
+                    r
+                    for r in reversed(runs)
+                    if r.plugin == "mmls" and not (r.args or {}).get("offset")
+                ),
+                None,
+            )
+            if (
+                partition_check
+                and partition_check.status == RunStatus.FAILED
+                and partition_check.returncode == 1
+                and not partition_check.row_count
+            ):
+                baseline = []
+                key = step_key(tool, "fsstat", {})
+                if key not in done and key not in failed:
+                    step = GuideStep(
+                        "fsstat",
+                        "Partition check returned no rows. Test for a filesystem at sector 0.",
+                    )
+                    add(step).sources.append(
+                        {"run_id": partition_check.id, "plugin": "mmls", "when": "failed"}
+                    )
     baseline_done = 0
     for pos, step in enumerate(baseline, start=1):
         key = step_key(tool, step.plugin, step.args)
@@ -204,6 +298,12 @@ def recommend(session: Session, evidence_id: int, tool: str = "volatility3") -> 
     for run in runs:
         if run.status != RunStatus.SUCCEEDED:
             continue
+        if tool == "sleuthkit":
+            for idx, step in _disk_steps(session, run):
+                if step_key(tool, step.plugin, step.args) not in done:
+                    add(step).sources.append(
+                        {"run_id": run.id, "plugin": run.plugin, "when": "has_rows", "row_idx": idx}
+                    )
         for step in guide.next.get(run.plugin, ()):
             if _other_os(step.plugin, image_os) or not conditions.holds(run, step.when):
                 continue
@@ -307,14 +407,14 @@ def run_recommendation(
     )
 
 
-def run_baseline(session: Session, evidence_id: int, tool: str = "volatility3") -> list[Run]:
+def run_baseline(session: Session, evidence_id: int, tool: str | None = None) -> list[Run]:
     """Queue every remaining (not dismissed) baseline step, in order."""
     from app.services import resources
 
     resources.check_can_start_run()  # all or nothing: don't queue half a baseline
     recs = recommend(session, evidence_id, tool)
     created = [
-        run_recommendation(session, evidence_id, r.plugin, r.args, tool)
+        run_recommendation(session, evidence_id, r.plugin, r.args, r.tool)
         for r in recs.items
         if r.baseline_pos is not None
     ]

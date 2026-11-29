@@ -12,8 +12,13 @@ contracts: `CONTRACTS.md`. Feature decisions: other files in `docs/design/`.
 - One app container: web GUI + volatility3 + in-process worker. Bound to `127.0.0.1`, no auth.
 - RAM images placed manually in a host folder mounted read-only at `/evidence`.
 - External OpenAI-compatible model; URL, key, model from env (`FT_AI_*`).
+- Manual disk queries use the same worker for partition and filesystem inspection, directory
+  browsing, inode metadata, and inode-to-path lookup.
+  The Content page displays command descriptions and argument requirements from the registered runner.
+  The worker exposes one file alias in a private run subdirectory to Sleuth Kit, so the analyzed
+  bytes correspond to the selected evidence even when sibling segments exist.
 - Out of scope: authentication, multiple users, uploads, URL ingest, VirusTotal, tools other than
-  volatility3, Linux/macOS images (need custom symbol tables).
+  volatility3 (except the manual Sleuth Kit disk queries), Linux/macOS RAM images (need custom symbol tables).
 - Changed: "groups/sharing" was out of scope; cases and sharing between images of one case now
   exist (see `multi-evidence.md`), still single-user.
 

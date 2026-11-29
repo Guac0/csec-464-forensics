@@ -6,6 +6,7 @@ import threading
 from collections.abc import Callable
 
 from app.tools.base import ToolRunner
+from app.tools.sleuthkit import SleuthKitRunner
 
 
 def _volatility() -> ToolRunner:
@@ -19,6 +20,7 @@ def _volatility() -> ToolRunner:
 # so a single cached instance per name is safe to share across threads.
 _FACTORIES: dict[str, Callable[[], ToolRunner]] = {
     "volatility3": _volatility,
+    "sleuthkit": SleuthKitRunner,
 }
 
 

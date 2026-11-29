@@ -33,6 +33,8 @@ When `windows.info` has run, the image page shows the Windows version it found.
 
 ## Running plugins
 
+Open the **Volatility** section on the evidence page to choose a memory-analysis plugin.
+
 There are several ways to start a run. They all go through the same check: only plugins and
 options the forensics team has allowed can run.
 
@@ -49,6 +51,31 @@ options the forensics team has allowed can run.
 - **Ask AI what to run next** (same panel): see [AI analysis](#ai-analysis).
 
 Runs are queued and start one at a time by default, because volatility can use a lot of memory.
+
+## Examining a raw disk image
+
+Each run reads only the selected file through a temporary isolated name. For split media, supply
+a verified, assembled raw image to analyze the entire acquisition. The run records the temporary
+name in its command and identifies the original file in its evidence snapshot.
+
+Place a single raw disk or partition image in the evidence folder, scan the folder, and open
+the image. Under **The Sleuth Kit**, choose **List partitions (mmls)** and click **Run disk
+query**. In the run results, find the start sector of the partition you want. Choose **List
+directory entries (fls)** and enter that sector. For a standalone filesystem image,
+leave the start sector blank. Leave the inode blank for the root directory, or enter a
+directory inode from a previous listing to see its contents.
+
+**Recommended next** uses successful disk queries for this image. Partition rows suggest
+filesystem queries at the reported start sector. Allocated directory and file entries suggest
+browsing that directory or reading that inode's metadata. Click a row citation to inspect the
+source. The panel considers the first 512 rows of each listing.
+If the partition check exits with code 1 and no rows, the panel suggests testing for a
+filesystem at sector zero. A filesystem type reported by fsstat leads to a root directory listing.
+
+Use **fsstat** to inspect the filesystem, **istat** to read metadata for an inode, and
+**ffind** to look up paths associated with an inode. Keep the same partition start sector
+for each query. Results appear in the image's run history. Native installations require
+The Sleuth Kit commands on PATH.
 
 ## Reading results
 
@@ -260,6 +287,9 @@ checks that nothing was changed. Image and run pages link to their own activity.
   Backups live on the same machine. Copy them elsewhere for real protection.
 
 ## System, Settings and Content pages
+
+The Content page lists the Sleuth Kit disk commands with their required and optional arguments.
+It also explains how partition, filesystem, and directory results lead to suggested queries.
 
 - **System** (top bar; shows a warning badge when something is wrong) checks disk space, the
   folders, the run worker, the database, the activity log, hooks, the plugin list, backups and

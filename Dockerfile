@@ -44,6 +44,8 @@ print("\n".join(reqs))
 EOF
 
 # --- Application layer ---------------------------------------------------------------------
+RUN apt-get update && apt-get install -y --no-install-recommends sleuthkit \
+    && rm -rf /var/lib/apt/lists/*
 COPY app ./app
 COPY forensics ./forensics
 # Editable install: registers the package (`pip install .[volatility]` equivalent, deps are

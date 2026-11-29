@@ -109,7 +109,7 @@
     {% include "_recommendations.html" %}
     <section class="panel" id="query">
       <div class="panel-head">
-        <h2>Run a query</h2>
+        <h2>Volatility</h2>
         <form method="post" action="/ui/evidence/{{ ev.id }}/auto"
               hx-post="/ui/evidence/{{ ev.id }}/auto" hx-target="#runs" hx-swap="outerHTML">
           <button type="submit">Auto-enumerate</button>
@@ -131,6 +131,26 @@
       </form>
       <div id="run-form-errors">{% if run_error %}{% include "_run_error.html" with context %}{% endif %}</div>
       {% include "_plugin_form.html" %}
+    </section>
+
+    <section class="panel">
+      <h2>The Sleuth Kit</h2>
+      <form method="post" action="/ui/evidence/{{ ev.id }}/runs">
+        <input type="hidden" name="tool" value="sleuthkit">
+        <label>Raw disk image query
+          <select name="plugin">
+            <option value="mmls">List partitions (mmls)</option>
+            <option value="fls">List directory entries (fls)</option>
+            <option value="fsstat">Show filesystem details (fsstat)</option>
+            <option value="istat">Inspect inode metadata (istat)</option>
+            <option value="ffind">Find paths for an inode (ffind)</option>
+          </select>
+        </label>
+        <label>Start sector <input type="number" name="arg_offset" min="0" step="1" placeholder="0"></label>
+        <label>Inode number <input type="number" name="arg_inode" min="0" step="1"></label>
+        <p class="small-text">Enter an inode for istat or ffind. For fls, leave it blank to list the root directory.</p>
+        <button type="submit">Run disk query</button>
+      </form>
     </section>
 
     <section class="panel">

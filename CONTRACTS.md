@@ -60,11 +60,21 @@ HTML anchor for a row: `id="row-{run_id}-{row_idx}"`; link: `/runs/{run_id}?row=
 - `app/api/{evidence,runs,notes}.py`: JSON API under `/api`.
 
 ### Tool runner (volatility mechanism)
+
+The executor enters a runner's optional `isolated_input(evidence, run_dir)` context for the
+subprocess lifetime. Sleuth Kit receives a single private file alias to prevent automatic segment
+discovery. Successful observations take precedence over filename hints; a failed mmls probe
+can select the disk workflow on an ambiguous filename.
+
+`GET /content` also renders the registered Sleuth Kit command specifications alongside the team content report.
 - `app/tools/executor.py`:
   `execute(runner, evidence_path, request, run_dir, timeout, cancel_event, on_heartbeat=None) -> ExecutionResult`
   (no shell; stdout/stderr streamed to files in run_dir; kills process group on timeout/cancel)
 - `app/tools/registry.py`: `get_runner(name: str = "volatility3") -> ToolRunner`, `available_tools() -> list[str]`
 - `app/tools/volatility/runner.py`: `VolatilityRunner(ToolRunner)`
+- `app/tools/sleuthkit.py`: runner `sleuthkit` accepts `mmls`, `fsstat`, `fls`, `istat`, and
+  `ffind` on raw images. Numeric inode is optional for fls and required for istat/ffind. All take an
+  optional integer sector offset. Each nonblank output line becomes a result row with a Text column.
 - `app/tools/content.py` (forensics content loader): `Plugin(name, description, args, presets,
   auto_enumerate, timeout_seconds, writes_files, compare_keys, compare_ignore, baseline, next)`
   (`.spec -> PluginSpec`, `.post_run(version, name, description)` decorator, hook name
@@ -85,6 +95,12 @@ HTML anchor for a row: `id="row-{run_id}-{row_idx}"`; link: `/runs/{run_id}?row=
   `tests/test_forensics_content.py` loads `forensics/`.
 
 ### Investigation guide and recommendations
+
+With no explicit tool, recommendations select the latest successful nonempty tool run on the
+image, falling back to a disk filename hint or the memory guide. Sleuth Kit follow-ups carry
+source row indices and use the same run/dismiss/deduplication path as guide recommendations.
+A failed sector-zero mmls (exit 1, zero rows) suggests fsstat at zero. A reported filesystem
+type from fsstat suggests fls at that run's offset.
 - `ToolRunner.guide() -> InvestigationGuide(baseline, next)` (default empty).
 - `app/tools/guide.py`: `check_guide(runner) -> (valid guide with normalised args, [GuideProblem])`
   (invalid steps skipped), `to_markdown(runner)`, `main()` (CLI `python -m
