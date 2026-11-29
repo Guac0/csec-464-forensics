@@ -50,6 +50,27 @@ options the forensics team has allowed can run.
 
 Runs are queued and start one at a time by default, because volatility can use a lot of memory.
 
+## Examining a raw disk image
+
+Place a single raw disk or partition image in the evidence folder, scan the folder, and open
+the image. Under **The Sleuth Kit**, choose **List partitions (mmls)** and click **Run disk
+query**. In the run results, find the start sector of the partition you want. Choose **List
+directory entries (fls)** and enter that sector. For a standalone filesystem image,
+leave the start sector blank. Leave the inode blank for the root directory, or enter a
+directory inode from a previous listing to see its contents.
+
+**Recommended next** uses successful disk queries for this image. Partition rows suggest
+filesystem queries at the reported start sector. Allocated directory and file entries suggest
+browsing that directory or reading that inode's metadata. Click a row citation to inspect the
+source. The panel considers the first 512 rows of each listing.
+If the partition check exits with code 1 and no rows, the panel suggests testing for a
+filesystem at sector zero. A filesystem type reported by fsstat leads to a root directory listing.
+
+Use **fsstat** to inspect the filesystem, **istat** to read metadata for an inode, and
+**ffind** to look up paths associated with an inode. Keep the same partition start sector
+for each query. Results appear in the image's run history. Native installations require
+The Sleuth Kit commands on PATH.
+
 ## Reading results
 
 - Results are shown in pages. Tree output, such as a process tree, is indented.

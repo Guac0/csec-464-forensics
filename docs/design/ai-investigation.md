@@ -7,6 +7,12 @@ Three features, all built: (1) static "recommended next" plugins, (2) "Ask AI wh
 "AI layer", "AI agent", "App settings".
 
 ## 1. Investigation guide (PR #19, migration 0012)
+
+The disk workflow derives deterministic steps from stored partition and directory rows for
+the selected evidence. Partition starts feed fsstat/fls, and allocated entries feed fls/istat.
+Each suggestion links to the originating row. No model call is required.
+When mmls returns code 1 with no partition rows at offset zero, suggest probing that sector with
+fsstat. Its filesystem type row supports a directory listing at the same offset.
 - BASELINE (ordered first pass) is SEPARATE from `auto_enumerate` (identification only).
 - NEXT steps: "after plugin X succeeded, suggest Y", conditions `succeeded` / `has_rows` /
   `has_flags` / `tag:<tag>`, ranked by priority then number of suggesting runs.

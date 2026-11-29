@@ -12,8 +12,10 @@ contracts: `CONTRACTS.md`. Feature decisions: other files in `docs/design/`.
 - One app container: web GUI + volatility3 + in-process worker. Bound to `127.0.0.1`, no auth.
 - RAM images placed manually in a host folder mounted read-only at `/evidence`.
 - External OpenAI-compatible model; URL, key, model from env (`FT_AI_*`).
+- Manual disk queries use the same worker for partition and filesystem inspection, directory
+  browsing, inode metadata, and inode-to-path lookup.
 - Out of scope: authentication, multiple users, uploads, URL ingest, VirusTotal, tools other than
-  volatility3, Linux/macOS images (need custom symbol tables).
+  volatility3 (except the manual Sleuth Kit disk queries), Linux/macOS RAM images (need custom symbol tables).
 - Changed: "groups/sharing" was out of scope; cases and sharing between images of one case now
   exist (see `multi-evidence.md`), still single-user.
 
