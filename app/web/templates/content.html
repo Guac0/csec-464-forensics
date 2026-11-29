@@ -11,7 +11,8 @@
   <p>
     <span class="badge {{ 'health-ok' if report.ok else 'health-fail' }}">{{ report.errors | length }} error(s)</span>
     <span class="badge health-info">{{ report.todo | length }} still to do</span>
-    <span class="badge">{{ report.plugins | length }} plugin(s)</span>
+    <span class="badge">{{ report.plugins | length }} Volatility plugin(s)</span>
+    <span class="badge">{{ disk_commands | length }} Sleuth Kit commands</span>
   </p>
 </section>
 
@@ -24,7 +25,26 @@
 {% endif %}
 
 <section class="panel">
-  <h2>Plugins</h2>
+  <h2>The Sleuth Kit</h2>
+  <p>Open a raw disk image to run these commands. The offset is the filesystem or partition table's start sector. Leave it blank to start at sector zero.</p>
+  <table class="results">
+    <thead><tr><th>Command</th><th>Use</th><th>Arguments</th></tr></thead>
+    <tbody>{% for command in disk_commands %}
+      <tr><td class="mono">{{ command.name }}</td><td>{{ command.description }}</td>
+        <td>{% for arg in command.args %}{{ arg.name }} ({{ "required" if arg.required else "optional" }}){% if not loop.last %}, {% endif %}{% endfor %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  <h3>How disk recommendations work</h3>
+  <p>When a partition listing identifies a partition, <b>Recommended next</b> uses its start sector
+    for filesystem details and directory listings. If the sector-zero partition check exits with code 1
+    and returns no rows, it suggests checking for a filesystem at sector zero with <code>fsstat</code>.</p>
+  <p>A filesystem type reported by <code>fsstat</code> leads to a root directory listing.
+    Allocated entries in a directory listing supply the inode for browsing a subdirectory or inspecting a file.
+    Follow the source link on the evidence page to see which result prompted a suggestion.</p>
+</section>
+
+<section class="panel">
+  <h2>Volatility plugins</h2>
   <table class="results">
     <thead><tr><th>Plugin</th><th>Status</th><th>Options</th><th>Presets</th><th>Auto</th><th>Baseline</th>
       <th>Next steps</th><th>Compare keys</th><th>Hooks</th><th>AI rows</th><th>Fixture</th><th>Eval cases</th></tr></thead>

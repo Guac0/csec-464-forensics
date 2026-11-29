@@ -10,6 +10,10 @@ PLUGIN = Plugin(
     name="windows.cmdline.CmdLine",
     description="Show the command line used to start each process.",
     args=[PID_FILTER],
-    # EXAMPLE guide step - TODO(forensics): replace with the team's workflow.
-    baseline=Baseline(30, "How each process was started (paths, arguments)."),
+    baseline=Baseline(
+        30,
+        "Match each readable command line to its PID in the process list. "
+        "Check whether the executable path and arguments fit the process and its parent. "
+        "Record unreadable command lines as unknown.",
+    ),
 )

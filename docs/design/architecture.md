@@ -14,6 +14,7 @@ contracts: `CONTRACTS.md`. Feature decisions: other files in `docs/design/`.
 - External OpenAI-compatible model; URL, key, model from env (`FT_AI_*`).
 - Manual disk queries use the same worker for partition and filesystem inspection, directory
   browsing, inode metadata, and inode-to-path lookup.
+  The Content page displays command descriptions and argument requirements from the registered runner.
 - Out of scope: authentication, multiple users, uploads, URL ingest, VirusTotal, tools other than
   volatility3 (except the manual Sleuth Kit disk queries), Linux/macOS RAM images (need custom symbol tables).
 - Changed: "groups/sharing" was out of scope; cases and sharing between images of one case now

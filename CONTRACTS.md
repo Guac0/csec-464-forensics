@@ -60,6 +60,8 @@ HTML anchor for a row: `id="row-{run_id}-{row_idx}"`; link: `/runs/{run_id}?row=
 - `app/api/{evidence,runs,notes}.py`: JSON API under `/api`.
 
 ### Tool runner (volatility mechanism)
+
+`GET /content` also renders the registered Sleuth Kit command specifications alongside the team content report.
 - `app/tools/executor.py`:
   `execute(runner, evidence_path, request, run_dir, timeout, cancel_event, on_heartbeat=None) -> ExecutionResult`
   (no shell; stdout/stderr streamed to files in run_dir; kills process group on timeout/cancel)

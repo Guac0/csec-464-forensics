@@ -282,6 +282,9 @@ checks that nothing was changed. Image and run pages link to their own activity.
 
 ## System, Settings and Content pages
 
+The Content page lists the Sleuth Kit disk commands with their required and optional arguments.
+It also explains how partition, filesystem, and directory results lead to suggested queries.
+
 - **System** (top bar; shows a warning badge when something is wrong) checks disk space, the
   folders, the run worker, the database, the activity log, hooks, the plugin list, backups and
   the AI settings, and lists all settings (the API key is hidden). **Test volatility** checks
