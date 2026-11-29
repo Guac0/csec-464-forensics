@@ -61,6 +61,11 @@ HTML anchor for a row: `id="row-{run_id}-{row_idx}"`; link: `/runs/{run_id}?row=
 
 ### Tool runner (volatility mechanism)
 
+The executor enters a runner's optional `isolated_input(evidence, run_dir)` context for the
+subprocess lifetime. Sleuth Kit receives a single private file alias to prevent automatic segment
+discovery. Successful observations take precedence over filename hints; a failed mmls probe
+can select the disk workflow on an ambiguous filename.
+
 `GET /content` also renders the registered Sleuth Kit command specifications alongside the team content report.
 - `app/tools/executor.py`:
   `execute(runner, evidence_path, request, run_dir, timeout, cancel_event, on_heartbeat=None) -> ExecutionResult`

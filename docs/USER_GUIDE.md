@@ -33,6 +33,8 @@ When `windows.info` has run, the image page shows the Windows version it found.
 
 ## Running plugins
 
+Open the **Volatility** section on the evidence page to choose a memory-analysis plugin.
+
 There are several ways to start a run. They all go through the same check: only plugins and
 options the forensics team has allowed can run.
 
@@ -51,6 +53,10 @@ options the forensics team has allowed can run.
 Runs are queued and start one at a time by default, because volatility can use a lot of memory.
 
 ## Examining a raw disk image
+
+Each run reads only the selected file through a temporary isolated name. For split media, supply
+a verified, assembled raw image to analyze the entire acquisition. The run records the temporary
+name in its command and identifies the original file in its evidence snapshot.
 
 Place a single raw disk or partition image in the evidence folder, scan the folder, and open
 the image. Under **The Sleuth Kit**, choose **List partitions (mmls)** and click **Run disk

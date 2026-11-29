@@ -70,7 +70,7 @@
   {% if recs.tool == "sleuthkit" %}
   <p class="small-text muted">Partition and directory listings supply the sectors and inodes for follow-up queries.</p>
   {% elif not recs.identified %}
-  <p class="small-text muted">Identify the image first: <b>Auto-enumerate</b> (under "Run a query") reads its OS and kernel details.</p>
+  <p class="small-text muted">Identify the image first by choosing <b>Auto-enumerate</b> under <b>Volatility</b> to read its OS and kernel details.</p>
   {% endif %}
   {% if recs.baseline_total or recs.guide_problems %}<p class="small-text muted">Baseline: {{ recs.baseline_done }} of {{ recs.baseline_total }} step(s) done or queued.{% if recs.guide_problems %} <a href="/guide">{{ recs.guide_problems }} invalid guide step(s) skipped.</a>{% endif %}</p>{% endif %}
   {% if not recs.items %}

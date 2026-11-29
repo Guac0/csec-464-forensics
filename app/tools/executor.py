@@ -14,6 +14,7 @@ import subprocess
 import threading
 import time
 from collections.abc import Callable
+from contextlib import ExitStack
 from pathlib import Path
 
 from app.tools.base import ExecutionResult, ToolRequest, ToolRunner
@@ -166,12 +167,15 @@ def execute(
     stdout_path = run_dir / STDOUT_NAME
     stderr_path = run_dir / STDERR_NAME
 
-    argv = runner.build_argv(evidence_path, request, output_dir)
-    tool_version = runner.version()
-
     timed_out = False
     cancelled = False
-    with stdout_path.open("wb") as out_f, stderr_path.open("wb") as err_f:
+    isolate = getattr(runner, "isolated_input", None)
+    with ExitStack() as stack:
+        image = stack.enter_context(isolate(evidence_path, run_dir)) if isolate else evidence_path
+        argv = runner.build_argv(image, request, output_dir)
+        tool_version = runner.version()
+        out_f = stack.enter_context(stdout_path.open("wb"))
+        err_f = stack.enter_context(stderr_path.open("wb"))
         try:
             proc = subprocess.Popen(
                 argv,

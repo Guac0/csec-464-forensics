@@ -191,6 +191,22 @@ def recommend(session: Session, evidence_id: int, tool: str | None = None) -> Re
             .limit(1)
         )
         disk_hint = Path(ev.rel_path).suffix.lower() in {".001", ".dd", ".img"}
+        if not observed and not disk_hint:
+            disk_hint = (
+                session.scalar(
+                    select(Run.id)
+                    .where(
+                        Run.evidence_id == evidence_id,
+                        Run.deleted_at.is_(None),
+                        Run.tool == "sleuthkit",
+                        Run.plugin == "mmls",
+                        Run.status == RunStatus.FAILED,
+                        Run.returncode == 1,
+                    )
+                    .limit(1)
+                )
+                is not None
+            )
         tool = observed or ("sleuthkit" if disk_hint else "volatility3")
     runner = registry.get_runner(tool)
     guide, problems = check_guide(runner)

@@ -2,7 +2,9 @@
 
 import subprocess
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 from app.tools.base import (
@@ -17,6 +19,24 @@ from app.tools.base import (
 
 class SleuthKitRunner(ToolRunner):
     name = "sleuthkit"
+
+    @contextmanager
+    def isolated_input(self, evidence: Path, run_dir: Path) -> Iterator[Path]:
+        # Raw image autodetection can append neighboring segments, even with "-i raw".
+        with TemporaryDirectory(prefix="tsk-input-", dir=run_dir) as directory:
+            image = Path(directory) / "image.raw"
+            try:
+                image.symlink_to(evidence.resolve(strict=True))
+            except OSError:
+                # Windows installations may allow hard links but not symlinks.
+                try:
+                    image.hardlink_to(evidence)
+                except OSError as exc:
+                    raise ArgValidationError(
+                        "Cannot isolate this image. Enable file symlinks or place the run "
+                        "directory on the same volume as the evidence for hard-link support."
+                    ) from exc
+            yield image
 
     def plugins(self) -> list[PluginSpec]:
         offset = ArgSpec("offset", "-o", "int", "Start sector")
@@ -50,7 +70,7 @@ class SleuthKitRunner(ToolRunner):
             argv.extend(["-o", str(args["offset"])])
         if request.plugin == "ffind":
             argv.append("-a")
-        argv.append(str(evidence_path.resolve()))
+        argv.append(str(evidence_path.absolute()))
         if "inode" in args:
             argv.append(str(args["inode"]))
         return argv

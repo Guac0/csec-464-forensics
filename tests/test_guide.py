@@ -124,7 +124,8 @@ def _keys(r: recs.Recommendations) -> list[tuple[str, dict]]:
 
 def test_unpartitioned_disk_followups(session: Session, ev: Evidence) -> None:
     _run(session, ev, "mmls", RunStatus.FAILED, tool="sleuthkit", returncode=1)
-    assert _keys(recs.recommend(session, ev.id, "sleuthkit")) == [("fsstat", {})]
+    assert ev.rel_path.endswith(".raw")
+    assert _keys(recs.recommend(session, ev.id)) == [("fsstat", {})]
     run = _run(session, ev, "fsstat", tool="sleuthkit", row_count=1)
     session.add(ResultRow(run_id=run.id, row_idx=0, data={"Text": "File System Type: FAT16"}))
     session.flush()
