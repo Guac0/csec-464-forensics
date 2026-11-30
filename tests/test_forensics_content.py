@@ -94,3 +94,83 @@ def test_eval_cases_load() -> None:
 
     assert CASES_DIR == FORENSICS / "evals" / "cases"
     assert load_cases(cases_dir=CASES_DIR), "no eval cases in forensics/evals/cases/"
+
+
+# ------------------------------------------------------------------ hooks on real captured output
+# The fixtures are real output from the 13Cubed Windows 11 image (see forensics/fixtures/README.md).
+# It has one process hidden from pslist (svchost.exe PID 2192) and a reused parent PID that
+# makes wininit.exe look like a child of svchost.exe. The hooks must find the first and ignore
+# the second.
+
+FIXTURES = FORENSICS / "fixtures" / "windows"
+
+
+def _fixture_run(session, evidence, plugin: str, fixture: str):  # noqa: ANN001, ANN202
+    from app.models import ResultRow, Run, RunStatus
+
+    rows = list(VolatilityRunner(offline=True).parse_output(FIXTURES / fixture))
+    run = Run(
+        evidence_id=evidence.id,
+        plugin=plugin,
+        args={},
+        status=RunStatus.SUCCEEDED,
+        row_count=len(rows),
+    )
+    session.add(run)
+    session.flush()
+    session.add_all(
+        ResultRow(run_id=run.id, row_idx=i, depth=r.depth, parent_idx=r.parent_idx, data=r.data)
+        for i, r in enumerate(rows)
+    )
+    session.commit()
+    return run
+
+
+def _flags(session, run) -> dict[int, list[str]]:  # noqa: ANN001
+    from sqlalchemy import select
+
+    from app.models import ResultRow
+
+    out = {}
+    for pid, anns in session.execute(
+        select(ResultRow.data["PID"], ResultRow.annotations).where(ResultRow.run_id == run.id)
+    ):
+        if anns:
+            out[pid] = [a["tag"] for a in anns]
+    return out
+
+
+@pytest.fixture
+def real_hooks(loaded: content.Content) -> Iterator[None]:
+    hooks.load_hooks()
+    saved = dict(hooks._registry)
+    yield
+    hooks._registry.clear()
+    hooks._registry.update(saved)
+
+
+def test_pslist_hooks_quiet_on_clean_process_list(real_hooks, session) -> None:  # noqa: ANN001
+    from app.services import evidence as evidence_service
+
+    (ev,) = evidence_service.scan_evidence(session)
+    run = _fixture_run(session, ev, "windows.pslist.PsList", "pslist.jsonl")
+    results = hooks.run_hooks(session, run.id)
+    assert {r["status"] for r in results} == {"ok"}
+    assert _flags(session, run) == {}  # incl. wininit.exe whose parent PID was reused
+
+
+def test_psscan_hook_finds_hidden_process(real_hooks, session) -> None:  # noqa: ANN001
+    from app.services import evidence as evidence_service
+
+    (ev,) = evidence_service.scan_evidence(session)
+    _fixture_run(session, ev, "windows.pslist.PsList", "pslist.jsonl")
+    run = _fixture_run(session, ev, "windows.psscan.PsScan", "psscan.jsonl")
+    results = hooks.run_hooks(session, run.id)
+    assert {r["status"] for r in results} == {"ok"}
+
+    flags = _flags(session, run)
+    hidden = [pid for pid, tags in flags.items() if "hidden-process" in tags]
+    assert hidden == [2192]
+    assert 2044 not in flags  # junk from before the boot (0 threads), not hidden
+    session.refresh(run)
+    assert any("hidden from pslist" in f["title"] for f in run.findings)
