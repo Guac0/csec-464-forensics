@@ -17,5 +17,9 @@ Then add a line below with the volatility version and where the image came from.
 
 | File | Source | volatility3 |
 |---|---|---|
+| `windows/pslist.jsonl` | 13Cubed Windows memory challenge (`memory.dmp` from https://cdn.13cubed.com/downloads/windows_challenge.zip, SHA-256 `ed03fdeb9add7d56868777d31608c0be471f492a8dd63f22d48172b90e375543`). Windows 11 24H2 (build 26100), x64, captured 2025-03-07 with DumpIt. 160 processes. | 2.28.2 |
+| `windows/psscan.jsonl` | Same 13Cubed image. Has svchost.exe PID 2192 running but hidden from pslist (the test in `tests/test_forensics_content.py` relies on it). | 2.28.2 |
+| `windows/psxview.jsonl` | Same 13Cubed image. PID 2192: pslist False, psscan/thrdscan/csrss True. | 2.28.2 |
+| `windows/info.jsonl` | Same 13Cubed image. Local symbol path in the `Symbols` row shortened to `symbols/...`. | 2.28.2 |
 | `windows/pstree.jsonl` | SYNTHETIC example, hand-written to mirror the format. TODO(forensics): replace with real output. | — |
 | `windows/cmdline.jsonl` | SYNTHETIC example, hand-written to mirror the format. TODO(forensics): replace with real output. | — |

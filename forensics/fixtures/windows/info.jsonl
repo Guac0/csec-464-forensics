@@ -1,0 +1,22 @@
+
+{"Value": "0xf801b1600000", "Variable": "Kernel Base", "__children": []}
+{"Value": "0x1ae000", "Variable": "DTB", "__children": []}
+{"Value": "symbols/windows/ntkrnlmp.pdb/EE7F3589470BE2A44AE38D55F7ABC10E-1.json.xz", "Variable": "Symbols", "__children": []}
+{"Value": "True", "Variable": "Is64Bit", "__children": []}
+{"Value": "False", "Variable": "IsPAE", "__children": []}
+{"Value": "0 WindowsIntel32e", "Variable": "layer_name", "__children": []}
+{"Value": "1 WindowsCrashDump64Layer", "Variable": "memory_layer", "__children": []}
+{"Value": "2 FileLayer", "Variable": "base_layer", "__children": []}
+{"Value": "0xf801b240a778", "Variable": "KdVersionBlock", "__children": []}
+{"Value": "15.26100", "Variable": "Major/Minor", "__children": []}
+{"Value": "34404", "Variable": "MachineType", "__children": []}
+{"Value": "2", "Variable": "KeNumberProcessors", "__children": []}
+{"Value": "2025-03-07 19:41:25+00:00", "Variable": "SystemTime", "__children": []}
+{"Value": "C:\\WINDOWS", "Variable": "NtSystemRoot", "__children": []}
+{"Value": "NtProductWinNt", "Variable": "NtProductType", "__children": []}
+{"Value": "10", "Variable": "NtMajorVersion", "__children": []}
+{"Value": "0", "Variable": "NtMinorVersion", "__children": []}
+{"Value": "10", "Variable": "PE MajorOperatingSystemVersion", "__children": []}
+{"Value": "0", "Variable": "PE MinorOperatingSystemVersion", "__children": []}
+{"Value": "34404", "Variable": "PE Machine", "__children": []}
+{"Value": "Sun Jun 27 03:40:35 1993", "Variable": "PE TimeDateStamp", "__children": []}
