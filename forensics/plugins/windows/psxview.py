@@ -15,6 +15,7 @@ PLUGIN = Plugin(
     description="Cross-check processes across pslist, psscan, threads and csrss to spot hiding.",
 )
 
+
 def select_ai_rows(rows):
     """Show process-list discrepancies first, then fill with other rows."""
     other_rows = []
