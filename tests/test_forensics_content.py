@@ -136,7 +136,7 @@ def _flags(session, run) -> dict[int, list[str]]:  # noqa: ANN001
         select(ResultRow.data["PID"], ResultRow.annotations).where(ResultRow.run_id == run.id)
     ):
         if anns:
-            out[pid] = [a["tag"] for a in anns]
+            out.setdefault(pid, []).extend(a["tag"] for a in anns)
     return out
 
 
@@ -174,3 +174,43 @@ def test_psscan_hook_finds_hidden_process(real_hooks, session) -> None:  # noqa:
     assert 2044 not in flags  # junk from before the boot (0 threads), not hidden
     session.refresh(run)
     assert any("hidden from pslist" in f["title"] for f in run.findings)
+
+
+def test_malfind_hook_labels_defender_as_noise(real_hooks, session) -> None:  # noqa: ANN001
+    from app.services import evidence as evidence_service
+
+    (ev,) = evidence_service.scan_evidence(session)
+    run = _fixture_run(session, ev, "windows.malware.malfind.Malfind", "malware_malfind.jsonl")
+    results = hooks.run_hooks(session, run.id)
+    assert {r["status"] for r in results} == {"ok"}
+
+    flags = _flags(session, run)
+    assert set(flags) == {3088, 1300}  # MsMpEng.exe (Defender) and OneDrive.exe
+    assert "injected-code" not in flags[3088] + flags[1300]
+    assert "expected-jit" in flags[3088]
+    assert flags[1300] == ["empty-region"]
+
+
+def test_cmdline_hook_flags_desktop_files(real_hooks, session) -> None:  # noqa: ANN001
+    from app.services import evidence as evidence_service
+
+    (ev,) = evidence_service.scan_evidence(session)
+    run = _fixture_run(session, ev, "windows.cmdline.CmdLine", "cmdline.jsonl")
+    results = hooks.run_hooks(session, run.id)
+    assert {r["status"] for r in results} == {"ok"}
+
+    flags = _flags(session, run)
+    assert flags == {
+        8860: ["ransom-hint"],  # Notepad.exe with encryption_log.txt open
+        2164: ["runs-from-user-folder"],  # DumpIt.exe on the Desktop
+    }
+
+
+def test_netstat_hook_quiet_on_normal_ports(real_hooks, session) -> None:  # noqa: ANN001
+    from app.services import evidence as evidence_service
+
+    (ev,) = evidence_service.scan_evidence(session)
+    run = _fixture_run(session, ev, "windows.netstat.NetStat", "netstat.jsonl")
+    results = hooks.run_hooks(session, run.id)
+    assert {r["status"] for r in results} == {"ok"}
+    assert _flags(session, run) == {}

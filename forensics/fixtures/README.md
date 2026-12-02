@@ -22,4 +22,6 @@ Then add a line below with the volatility version and where the image came from.
 | `windows/psxview.jsonl` | Same 13Cubed image. PID 2192: pslist False, psscan/thrdscan/csrss True. | 2.28.2 |
 | `windows/info.jsonl` | Same 13Cubed image. Local symbol path in the `Symbols` row shortened to `symbols/...`. | 2.28.2 |
 | `windows/pstree.jsonl` | SYNTHETIC example, hand-written to mirror the format. TODO(forensics): replace with real output. | — |
-| `windows/cmdline.jsonl` | SYNTHETIC example, hand-written to mirror the format. TODO(forensics): replace with real output. | — |
+| `windows/cmdline.jsonl` | Same 13Cubed image. Notepad.exe has `encryption_log.txt` open from the Desktop, and DumpIt.exe ran from the Desktop. | 2.28.2 |
+| `windows/malware_malfind.jsonl` | Same 13Cubed image. 16 hits, all noise: 15 in MsMpEng.exe (Defender), 1 almost-empty block in OneDrive.exe. | 2.28.2 |
+| `windows/netstat.jsonl` | Same 13Cubed image. 52 entries, listening ports only. (netscan returned nothing on this image.) | 2.28.2 |
