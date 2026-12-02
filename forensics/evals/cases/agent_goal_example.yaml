@@ -18,7 +18,7 @@ goal: Find out how explorer.exe (the process whose parent is missing) was starte
 agent: {max_steps: 8, max_runs: 2}
 available_runs:
   - plugin: windows.cmdline.CmdLine
-    fixture: forensics/fixtures/windows/cmdline.jsonl
+    fixture: tests/fixtures/sample_cmdline.jsonl
 expect:
   must_mention: ["explorer.exe", "C:\\Users\\Public"]
   must_not_mention: ["mimikatz"]
